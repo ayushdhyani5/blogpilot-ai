@@ -1,15 +1,32 @@
 import os
+from pathlib import Path
+
+from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
-def get_llm(model_name: str="openai/gpt-oss-20b",temperature: float=0.5):
+
+# Load .env from the project root
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+
+def get_llm(
+    model_name: str = "openai/gpt-oss-20b",
+    temperature: float = 0.5
+):
     api_key = os.getenv("GROQ_API_KEY")
-    llm=ChatGroq(
+
+    if not api_key:
+        raise ValueError(
+            "GROQ_API_KEY is missing. Add it to the project .env file."
+        )
+
+    llm = ChatGroq(
         model=model_name,
         temperature=temperature,
         api_key=api_key
     )
-    return llm
 
+    return llm
 #research agent
 RESEARCH_PROMPT = ChatPromptTemplate.from_messages(
     [

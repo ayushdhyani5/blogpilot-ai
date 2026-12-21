@@ -1,18 +1,22 @@
+import os
+import sys
+
+# Add this directory to path for imports
+sys.path.insert(0, os.path.dirname(__file__))
+
 from langgraph.graph import StateGraph, START, END
+from langgraph.types import interrupt, Command
 from state import BlogState
 from agent import get_llm, research_agent, writer_agent, editor_agent
 from langgraph.checkpoint.memory import InMemorySaver
-from langgraph.types import interrupt, Command
 from typing import Literal
 
 MAX_RETRIES = 5
 
 def research_node(state: BlogState) -> BlogState:
-    """
-    Research agent generates the research outline
-    """
+    """Research agent generates the research outline"""
     llm = get_llm()
-    feedback=state.research_feedback
+    feedback = state.research_feedback
     result = research_agent(llm=llm, topic=state.topic, audience=state.audience, feedback=feedback)
     state.research = result
     state.research_feedback = ""
@@ -47,22 +51,18 @@ def human_review_research_node(state: BlogState) -> BlogState:
     return state
 
 def writer_node(state: BlogState) -> BlogState:
-    """
-    Writer agent generates the blog draft
-    """
+    """Writer agent generates the blog draft"""
     llm = get_llm()
-    feedback=state.draft_feedback
-    print("Feedback entering writer_node:", repr(feedback))
-
+    feedback = state.draft_feedback
     result = writer_agent(
         llm=llm,
-        topic=state.topic, 
-        research=state.research, 
+        topic=state.topic,
+        research=state.research,
         audience=state.audience,
-        feedback=feedback)
+        feedback=feedback
+    )
     state.draft = result
-    state.draft_feedback= ""
-
+    state.draft_feedback = ""
     return state
 
 def human_review_draft_node(state: BlogState) -> BlogState:
@@ -93,12 +93,8 @@ def human_review_draft_node(state: BlogState) -> BlogState:
     print("Feedback saved:", repr(state.draft_feedback))
     return state
 
-
-
 def editor_node(state: BlogState) -> BlogState:
-    """
-    Editor agent generates the final blog
-    """
+    """Editor agent generates the final blog"""
     llm = get_llm()
     result = editor_agent(llm=llm, topic=state.topic, draft=state.draft)
     state.final_blog = result
@@ -126,7 +122,6 @@ def route_after_draft_review(state: BlogState) -> Literal["writer", "editor"]:
         return "editor"
 
 
-
 def build_blog_graph():
     builder = StateGraph(BlogState)
     
@@ -151,8 +146,5 @@ def build_blog_graph():
     } )
     builder.add_edge("editor", END)
 
-    Graph = builder.compile(checkpointer=InMemorySaver())
-    return Graph
-
-
-
+    graph = builder.compile(checkpointer=InMemorySaver())
+    return graph
