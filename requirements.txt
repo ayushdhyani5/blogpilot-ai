@@ -1,8 +1,5 @@
 langchain
-langchain-openai
-langchain-google-genai
 python-dotenv
-langchain-anthropic
 streamlit
 langchain-ollama
 langchain-groq

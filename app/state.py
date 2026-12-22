@@ -1,20 +1,23 @@
 from pydantic import BaseModel
 
+
 class BlogState(BaseModel):
-    ## User Input
-    topic:str=""
-    audience:str="general"
-    ## research output
-    research:str=""
-    research_feedback:str=""
+    # User input
+    topic: str = ""
+    audience: str = "general"
 
-    #writer outputs
-    draft:str=""
-    draft_feedback:str=""
+    # Research output
+    research: str = ""
+    research_feedback: str = ""
+    research_revisions: int = 0
 
-    #editor output
-    final_blog:str=""
+    # Writer output
+    draft: str = ""
+    draft_feedback: str = ""
+    draft_revisions: int = 0
 
-    #meta data
-    revision_count:int=0
-     
+    # Editor output
+    final_blog: str = ""
+
+    # Total revisions, shown in the UI
+    revision_count: int = 0
