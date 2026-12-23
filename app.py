@@ -23,7 +23,8 @@ defaults = {
     "review_content": "",
     "final_blog": None,
     "revision_count": 0,
-    "review_version": 0
+    "review_version": 0,
+    "revisions_left": 0
 }
 
 for key, value in defaults.items():
@@ -42,6 +43,7 @@ def process_result(result):
         payload = interrupt.value
 
         st.session_state.stage = payload["state"]
+        st.session_state.revisions_left = payload["revisions_left"]
 
         if payload["state"] == "research_review":
             st.session_state.review_content = payload["research"]
@@ -143,10 +145,17 @@ if st.session_state.stage == "research_review":
 
     st.divider()
 
+    can_revise = st.session_state.revisions_left > 0
+    if can_revise:
+        st.caption(f"Research revisions left: {st.session_state.revisions_left}")
+    else:
+        st.warning("Revision limit reached. Approve to continue.")
+
     research_feedback = st.text_area(
         "Research Feedback",
         placeholder="What should be improved in the research?",
-        key=f"research_feedback_{st.session_state.review_version}"
+        key=f"research_feedback_{st.session_state.review_version}",
+        disabled=not can_revise
     )
 
     col1, col2 = st.columns(2)
@@ -156,7 +165,7 @@ if st.session_state.stage == "research_review":
             resume_workflow("approve")
 
     with col2:
-        if st.button("Request Research Revision"):
+        if st.button("Request Research Revision", disabled=not can_revise):
             if research_feedback.strip():
                 resume_workflow(
                     "reject",
@@ -176,10 +185,17 @@ elif st.session_state.stage == "draft_review":
 
     st.divider()
 
+    can_revise = st.session_state.revisions_left > 0
+    if can_revise:
+        st.caption(f"Draft revisions left: {st.session_state.revisions_left}")
+    else:
+        st.warning("Revision limit reached. Approve to continue.")
+
     draft_feedback = st.text_area(
         "Draft Feedback",
         placeholder="Suggest changes to the blog draft...",
-        key=f"draft_feedback_{st.session_state.review_version}"
+        key=f"draft_feedback_{st.session_state.review_version}",
+        disabled=not can_revise
     )
 
     col1, col2 = st.columns(2)
@@ -189,7 +205,7 @@ elif st.session_state.stage == "draft_review":
             resume_workflow("approve")
 
     with col2:
-        if st.button("Request Draft Revision"):
+        if st.button("Request Draft Revision", disabled=not can_revise):
             if draft_feedback.strip():
                 resume_workflow(
                     "reject",

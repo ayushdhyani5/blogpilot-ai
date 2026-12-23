@@ -46,6 +46,7 @@ def human_review_research_node(state: BlogState) -> BlogState:
     response = interrupt({
         "state": "research_review",
         "research": state.research,
+        "revisions_left": MAX_REVISIONS - state.research_revisions,
         "instruction": "approve to continue writing, or reject with feedback",
     })
     feedback = _read_review(response)
@@ -76,6 +77,7 @@ def human_review_draft_node(state: BlogState) -> BlogState:
     response = interrupt({
         "state": "draft_review",
         "draft": state.draft,
+        "revisions_left": MAX_REVISIONS - state.draft_revisions,
         "instruction": "approve to send to the editor, or reject with feedback",
     })
     feedback = _read_review(response)
