@@ -28,7 +28,6 @@ def get_llm(
     )
 
 
-# ---------------------------------------------------------------- search
 search = GoogleSerperAPIWrapper(k=5)
 
 
@@ -38,7 +37,6 @@ def web_search(topic: str, audience: str, feedback: str = "") -> str:
         f"{topic} for {audience} key facts",
     ]
     if feedback:
-        # the reviewer's feedback gets its own search
         queries.append(feedback)
 
     chunks = []
@@ -54,10 +52,13 @@ def web_search(topic: str, audience: str, feedback: str = "") -> str:
                 f"  {item.get('snippet')}\n"
                 f"  Source: {item.get('link')}"
             )
-    return "\n".join(chunks) or "No search results found."
+    if not chunks:
+        raise RuntimeError(
+            "Web search returned no results. Check SERPER_API_KEY or try again."
+        )
+    return "\n".join(chunks)
 
 
-# ---------------------------------------------------------------- research agent
 RESEARCH_PROMPT = ChatPromptTemplate.from_messages(
     [
         ("system", """You are a research expert. Create a research report for a blog using ONLY the web search results provided.
@@ -111,7 +112,6 @@ def research_agent(
     return response.content
 
 
-# ---------------------------------------------------------------- writer agent
 WRITER_PROMPT = ChatPromptTemplate.from_messages(
     [
         ("system", """You are a content writer. Write a comprehensive blog post on the given topic.
@@ -164,7 +164,6 @@ def writer_agent(
     return response.content
 
 
-# ---------------------------------------------------------------- editor agent
 EDITOR_PROMPT = ChatPromptTemplate.from_messages(
     [
         ("system", """You are a senior content editor. Thoroughly edit, polish, and elevate the given blog post so it is noticeably better than the draft.
