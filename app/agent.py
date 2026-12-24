@@ -1,4 +1,6 @@
 import os
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -39,13 +41,20 @@ def web_search(topic: str, audience: str, feedback: str = "") -> str:
     if feedback:
         queries.append(feedback)
 
-    chunks = []
-    for q in queries:
+    def run(q):
         try:
-            data = search.results(q)
+            return search.results(q)
         except Exception as e:
             print("Search failed:", e)
-            continue
+            return {}
+
+    start = time.perf_counter()
+    with ThreadPoolExecutor() as pool:
+        results = list(pool.map(run, queries))  # keeps query order
+    print(f"Search took {time.perf_counter() - start:.2f}s")
+
+    chunks = []
+    for data in results:
         for item in data.get("organic", [])[:4]:
             chunks.append(
                 f"- {item.get('title')}\n"
@@ -69,7 +78,6 @@ RESEARCH_PROMPT = ChatPromptTemplate.from_messages(
         If the results do not contain something the reviewer asked for, say so clearly.
         If a previous version is given, revise it according to the feedback instead of starting over.
         Be concise, use bullet points and do not write the full blog yet.
-        4.For every research only give few points through web search 50-50
         """),
 
         ("human", """Topic: {topic}
@@ -120,6 +128,8 @@ WRITER_PROMPT = ChatPromptTemplate.from_messages(
         - Tone: clear, friendly and engaging
         - Use Markdown format
         - Use only facts from the research notes
+        - Link facts and stats to their source URL from the notes, as Markdown links
+        - Never invent or alter a URL
         - Do not add a 'wordcount' line at the end
         - If a previous draft is given, apply the feedback to it and keep the parts the reviewer did not criticise
         """),
@@ -174,6 +184,7 @@ EDITOR_PROMPT = ChatPromptTemplate.from_messages(
         - Improve Markdown formatting for readability (clear headings, short paragraphs, bullet points or bold highlights where helpful).
         - Do not return the draft unchanged; actively refine wording and structure.
         - Do not add new facts or change facts in the draft.
+        - Keep all source links and their URLs exactly as they are.
         - Don't use overly complex language or fancy words.
         - Output only the final polished blog post, with no comments or explanations.
         """),
