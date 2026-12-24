@@ -78,6 +78,10 @@ RESEARCH_PROMPT = ChatPromptTemplate.from_messages(
         If the results do not contain something the reviewer asked for, say so clearly.
         If a previous version is given, revise it according to the feedback instead of starting over.
         Be concise, use bullet points and do not write the full blog yet.
+
+        - Do not use tables.
+        - Write each key point as a short heading followed by bullet poi        nts.
+        - Show sources as short Markdown links, like [Rutgers](url), and keep the URL exactly as given.
         """),
 
         ("human", """Topic: {topic}
