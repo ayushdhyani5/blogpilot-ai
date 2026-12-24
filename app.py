@@ -1,5 +1,6 @@
 import streamlit as st
 import uuid
+import time
 import sys
 import os
 sys.path.append(os.path.abspath("app"))
@@ -24,7 +25,8 @@ defaults = {
     "final_blog": None,
     "revision_count": 0,
     "review_version": 0,
-    "revisions_left": 0
+    "revisions_left": 0,
+    "last_step_seconds": None
 }
 
 for key, value in defaults.items():
@@ -98,6 +100,7 @@ if generate_btn:
                     }
                 }
 
+                start = time.perf_counter()
                 result = st.session_state.graph.invoke(
                     {
                         "topic": topic,
@@ -106,6 +109,7 @@ if generate_btn:
                     config=st.session_state.config
                 )
 
+                st.session_state.last_step_seconds = time.perf_counter() - start
                 process_result(result)
 
             except Exception as e:
@@ -116,6 +120,7 @@ if generate_btn:
 def resume_workflow(action, feedback=""):
     try:
         with st.spinner("Processing your feedback..."):
+            start = time.perf_counter()
             result = st.session_state.graph.invoke(
                 Command(
                     resume={
@@ -126,6 +131,7 @@ def resume_workflow(action, feedback=""):
                 config=st.session_state.config
             )
 
+            st.session_state.last_step_seconds = time.perf_counter() - start
             process_result(result)
 
     except Exception as e:
@@ -133,6 +139,11 @@ def resume_workflow(action, feedback=""):
         return
 
     st.rerun()
+
+
+# Time taken by the last step (search and model calls)
+if st.session_state.stage != "idle" and st.session_state.last_step_seconds is not None:
+    st.caption(f"⏱️ Last step took {st.session_state.last_step_seconds:.1f}s")
 
 
 # Research review
